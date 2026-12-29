@@ -11,6 +11,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unzip source
         run: if [ -f app.zip ]; then unzip -o app.zip; fi
+      - name: Signing key
+        env:
+          KEY: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          test -n "$KEY" || { echo "Thieu secret KEYSTORE_B64"; exit 1; }
+          echo "$KEY" | base64 -d > release.p12
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -19,6 +25,8 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle assembleDebug --no-daemon
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
       - name: Release APK
         env:
           GH_TOKEN: ${{ github.token }}
